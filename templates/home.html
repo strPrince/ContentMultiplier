@@ -1,0 +1,808 @@
+<html>
+
+<head>
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="" />
+  <link rel="stylesheet" as="style" onload="this.rel='stylesheet'"
+    href="https://fonts.googleapis.com/css2?display=swap&amp;family=Inter%3Awght%40400%3B500%3B700%3B900&amp;family=Noto+Sans%3Awght%40400%3B500%3B700%3B900" />
+
+  <title>FlashBomb - AI Content Multiplier</title>
+  <link rel="icon" type="image/x-icon" href="data:image/x-icon;base64," />
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+  <style>
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tooltip-container {
+      position: relative;
+      display: inline-flex;
+      margin-left: 8px;
+    }
+
+    .tooltip {
+      visibility: hidden;
+      position: absolute;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #111418;
+      color: white;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      white-space: nowrap;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.2s;
+      width: max-content;
+      max-width: 280px;
+    }
+
+    .tooltip-container:hover .tooltip {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .tooltip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: #111418 transparent transparent transparent;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .spinner {
+      animation: spin 1s linear infinite;
+    }
+
+    /* Tone tag styles */
+    .tone-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      margin: 2px;
+      transition: all 0.2s;
+    }
+
+    .tone-tag:hover {
+      transform: scale(1.05);
+    }
+
+    .tone-tag .remove-tone {
+      margin-left: 6px;
+      cursor: pointer;
+      opacity: 0.8;
+    }
+
+    .tone-tag .remove-tone:hover {
+      opacity: 1;
+    }
+
+    /* Platform card styles */
+    .platform-card {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .platform-card:hover {
+      border-color: #0c77f2;
+      background: #f0f7ff;
+    }
+
+    .platform-card.selected {
+      border-color: #0c77f2;
+      background: linear-gradient(135deg, #e0edff 0%, #f0f7ff 100%);
+      box-shadow: 0 4px 12px rgba(12, 119, 242, 0.15);
+    }
+
+    .platform-card .platform-icon {
+      font-size: 24px;
+    }
+
+    .platform-card .platform-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    /* Section card styles */
+    .section-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111418;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-number {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #0c77f2 0%, #0052cc 100%);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* Length preset buttons */
+    .length-preset {
+      padding: 8px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 14px;
+      font-weight: 500;
+      background: white;
+    }
+
+    .length-preset:hover {
+      border-color: #0c77f2;
+    }
+
+    .length-preset.active {
+      border-color: #0c77f2;
+      background: #0c77f2;
+      color: white;
+    }
+
+    /* Checkbox custom style */
+    .tone-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: #0c77f2;
+    }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 4px;
+      background: #e5e7eb;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0c77f2 0%, #667eea 100%);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    /* Form input enhanced */
+    .form-input-enhanced {
+      width: 100%;
+      height: 56px;
+      border-radius: 12px;
+      border: 2px solid #e5e7eb;
+      background: white;
+      padding: 0 16px;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+
+    .form-input-enhanced:focus {
+      border-color: #0c77f2;
+      box-shadow: 0 0 0 3px rgba(12, 119, 242, 0.1);
+      outline: none;
+    }
+
+    .form-input-enhanced::placeholder {
+      color: #9ca3af;
+    }
+
+    /* Generate button */
+    .generate-btn {
+      background: linear-gradient(135deg, #0c77f2 0%, #0052cc 100%);
+      padding: 16px 48px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(12, 119, 242, 0.3);
+    }
+
+    .generate-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(12, 119, 242, 0.4);
+    }
+
+    .generate-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
+  {% include 'navbar.html' %}
+  <div class="max-w-4xl mx-auto px-6 py-8">
+
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-black text-gray-900 mb-3">AI Content Multiplier</h1>
+      <p class="text-gray-600 text-lg">Generate professional content for multiple platforms in seconds</p>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar">
+      <div class="progress-bar-fill" id="progressBar" style="width: 0%"></div>
+    </div>
+
+    <!-- Section 1: Topic & Context -->
+    <div class="section-card">
+      <div class="section-title">
+        <span class="section-number">1</span>
+        Topic & Context
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Topic Input -->
+        <div>
+          <label class="flex items-center mb-2">
+            <span class="text-gray-700 font-medium">Topic *</span>
+            <span class="tooltip-container">
+              <svg class="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <circle cx="12" cy="12" r="10" stroke-width="2" />
+                <text x="12" y="16" text-anchor="middle" font-size="12" fill="currentColor">i</text>
+              </svg>
+              <span class="tooltip">Be specific! E.g., "Benefits of remote work for tech startups" instead of just
+                "remote work"</span>
+            </span>
+          </label>
+          <input id="topic" placeholder="What do you want to write about?" class="form-input-enhanced" />
+        </div>
+
+        <!-- Keywords Input (NEW) -->
+        <div>
+          <label class="flex items-center mb-2">
+            <span class="text-gray-700 font-medium">Keywords</span>
+            <span class="ml-2 text-sm text-gray-400 italic">(optional, for SEO)</span>
+            <span class="tooltip-container">
+              <svg class="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <circle cx="12" cy="12" r="10" stroke-width="2" />
+                <text x="12" y="16" text-anchor="middle" font-size="12" fill="currentColor">i</text>
+              </svg>
+              <span class="tooltip">Comma-separated keywords to include for SEO optimization</span>
+            </span>
+          </label>
+          <input id="keywords" placeholder="e.g., productivity, remote teams, collaboration"
+            class="form-input-enhanced" />
+        </div>
+      </div>
+
+      <!-- Reference URL -->
+      <div class="mt-4">
+        <label class="flex items-center mb-2">
+          <span class="text-gray-700 font-medium">Reference URL</span>
+          <span class="ml-2 text-sm text-gray-400 italic">(optional)</span>
+          <span class="tooltip-container">
+            <svg class="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <circle cx="12" cy="12" r="10" stroke-width="2" />
+              <text x="12" y="16" text-anchor="middle" font-size="12" fill="currentColor">i</text>
+            </svg>
+            <span class="tooltip">We'll extract content from this URL for context</span>
+          </span>
+        </label>
+        <input id="webscrapeUrl" placeholder="https://example.com/article-for-reference" class="form-input-enhanced" />
+      </div>
+
+      <!-- NEW: Description Field -->
+      <div class="mt-4">
+        <label class="flex items-center mb-2">
+          <span class="text-gray-700 font-medium">Content Description</span>
+          <span class="ml-2 text-sm text-gray-400 italic">(optional but recommended)</span>
+          <span class="tooltip-container">
+            <svg class="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <circle cx="12" cy="12" r="10" stroke-width="2" />
+              <text x="12" y="16" text-anchor="middle" font-size="12" fill="currentColor">i</text>
+            </svg>
+            <span class="tooltip">Describe your vision for this content. What angle should it take? What key points to
+              cover? What makes it unique?</span>
+          </span>
+        </label>
+        <textarea id="description" rows="3"
+          placeholder="Describe how you want this content written. E.g., 'Focus on practical examples, include statistics, write in a storytelling format, emphasize the benefits for small businesses...'"
+          class="w-full rounded-xl border-2 border-gray-200 bg-white p-4 text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 transition resize-none"></textarea>
+        <p class="text-xs text-gray-500 mt-1">💡 The more detail you provide, the better the AI can match your vision
+        </p>
+      </div>
+    </div>
+
+    <!-- Section 2: Platforms -->
+    <div class="section-card">
+      <div class="section-title">
+        <span class="section-number">2</span>
+        Select Platforms
+      </div>
+
+      <!-- Quick Select Buttons -->
+      <div class="flex gap-3 mb-4">
+        <button onclick="selectPlatformGroup('social')"
+          class="text-sm px-4 py-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
+          📱 All Social
+        </button>
+        <button onclick="selectPlatformGroup('blog')"
+          class="text-sm px-4 py-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition">
+          📝 All Blog
+        </button>
+        <button onclick="selectPlatformGroup('all')"
+          class="text-sm px-4 py-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition">
+          ✨ Select All
+        </button>
+        <button onclick="selectPlatformGroup('none')"
+          class="text-sm px-4 py-2 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100 transition">
+          ✕ Clear
+        </button>
+      </div>
+
+      <!-- Platform Grid -->
+      <div class="grid grid-cols-5 md:grid-cols-10 gap-3" id="platformGrid">
+        <div class="platform-card" data-platform="twitter" onclick="togglePlatform(this)">
+          <span class="platform-icon">𝕏</span>
+          <span class="platform-name">Twitter</span>
+        </div>
+        <div class="platform-card" data-platform="instagram" onclick="togglePlatform(this)">
+          <span class="platform-icon">📷</span>
+          <span class="platform-name">Instagram</span>
+        </div>
+        <div class="platform-card" data-platform="linkedin" onclick="togglePlatform(this)">
+          <span class="platform-icon">💼</span>
+          <span class="platform-name">LinkedIn</span>
+        </div>
+        <div class="platform-card" data-platform="facebook" onclick="togglePlatform(this)">
+          <span class="platform-icon">📘</span>
+          <span class="platform-name">Facebook</span>
+        </div>
+        <div class="platform-card" data-platform="tiktok" onclick="togglePlatform(this)">
+          <span class="platform-icon">🎵</span>
+          <span class="platform-name">TikTok</span>
+        </div>
+        <div class="platform-card" data-platform="youtube" onclick="togglePlatform(this)">
+          <span class="platform-icon">▶️</span>
+          <span class="platform-name">YouTube</span>
+        </div>
+        <div class="platform-card" data-platform="reddit" onclick="togglePlatform(this)">
+          <span class="platform-icon">🤖</span>
+          <span class="platform-name">Reddit</span>
+        </div>
+        <div class="platform-card" data-platform="pinterest" onclick="togglePlatform(this)">
+          <span class="platform-icon">📌</span>
+          <span class="platform-name">Pinterest</span>
+        </div>
+        <div class="platform-card" data-platform="medium" onclick="togglePlatform(this)">
+          <span class="platform-icon">📖</span>
+          <span class="platform-name">Medium</span>
+        </div>
+        <div class="platform-card" data-platform="blog" onclick="togglePlatform(this)">
+          <span class="platform-icon">✍️</span>
+          <span class="platform-name">Blog</span>
+        </div>
+      </div>
+
+      <p class="text-sm text-gray-500 mt-3" id="selectedCount">0 platforms selected</p>
+    </div>
+
+    <!-- Section 3: Tone & Style -->
+    <div class="section-card">
+      <div class="section-title">
+        <span class="section-number">3</span>
+        Tone & Style
+        <span class="ml-2 text-sm font-normal text-gray-500">(select multiple for mixed tones)</span>
+      </div>
+
+      <!-- Selected Tones Display -->
+      <div id="selectedTones" class="mb-4 min-h-[32px]">
+        <!-- Tone tags will appear here -->
+      </div>
+
+      <!-- Tone Selection Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="professional" onchange="updateTones()">
+          <span>💼 Professional</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="friendly" onchange="updateTones()">
+          <span>😊 Friendly</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="casual" onchange="updateTones()">
+          <span>😎 Casual</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="persuasive" onchange="updateTones()">
+          <span>🎯 Persuasive</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="inspirational" onchange="updateTones()">
+          <span>✨ Inspirational</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="humorous" onchange="updateTones()">
+          <span>😄 Humorous</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="informative" onchange="updateTones()">
+          <span>📚 Informative</span>
+        </label>
+        <label
+          class="flex items-center p-3 border-2 border-gray-200 rounded-lg hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="tone-checkbox mr-3" value="urgent" onchange="updateTones()">
+          <span>⚡ Urgent</span>
+        </label>
+      </div>
+
+      <!-- Custom Tone Input (NEW) -->
+      <div class="mt-4">
+        <label class="text-gray-700 font-medium mb-2 block">Custom Tone Description</label>
+        <input id="customTone" placeholder="e.g., Sarcastic but helpful, like a know-it-all friend"
+          class="form-input-enhanced" />
+      </div>
+    </div>
+
+    <!-- Section 4: Audience & Details -->
+    <div class="section-card">
+      <div class="section-title">
+        <span class="section-number">4</span>
+        Audience & Details
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Target Audience -->
+        <div>
+          <label class="flex items-center mb-2">
+            <span class="text-gray-700 font-medium">Target Audience</span>
+            <span class="tooltip-container">
+              <svg class="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <circle cx="12" cy="12" r="10" stroke-width="2" />
+                <text x="12" y="16" text-anchor="middle" font-size="12" fill="currentColor">i</text>
+              </svg>
+              <span class="tooltip">Who is your content for? Be specific for better results.</span>
+            </span>
+          </label>
+          <input id="audience" placeholder="e.g., Tech entrepreneurs, ages 25-40" class="form-input-enhanced" />
+        </div>
+
+        <!-- Call to Action -->
+        <div>
+          <label class="flex items-center mb-2">
+            <span class="text-gray-700 font-medium">Call to Action</span>
+            <span class="ml-2 text-sm text-gray-400 italic">(optional)</span>
+          </label>
+          <input id="cta" placeholder="e.g., Sign up for free trial, Visit our website" class="form-input-enhanced" />
+        </div>
+      </div>
+
+      <!-- Content Length -->
+      <div class="mt-6">
+        <label class="text-gray-700 font-medium mb-3 block">Content Length</label>
+        <div class="flex gap-3 flex-wrap">
+          <button class="length-preset" onclick="setLength(50, this)">
+            ⚡ Short (~50 words)
+          </button>
+          <button class="length-preset active" onclick="setLength(150, this)">
+            📝 Medium (~150 words)
+          </button>
+          <button class="length-preset" onclick="setLength(300, this)">
+            📄 Long (~300 words)
+          </button>
+          <button class="length-preset" onclick="setLength(500, this)">
+            📚 Detailed (~500 words)
+          </button>
+        </div>
+        <div class="mt-3 flex items-center gap-3">
+          <span class="text-gray-600 text-sm">Custom:</span>
+          <input type="number" id="length" value="150" min="10" max="2000"
+            class="w-24 h-10 rounded-lg border-2 border-gray-200 text-center focus:border-blue-500 focus:outline-none" />
+          <span class="text-gray-600 text-sm">words</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 5: Image (Optional) -->
+    <div class="section-card">
+      <div class="section-title">
+        <span class="section-number">5</span>
+        Reference Image
+        <span class="ml-2 text-sm font-normal text-gray-500">(optional)</span>
+      </div>
+
+      <div
+        class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-blue-400 transition cursor-pointer"
+        onclick="document.getElementById('imageInput').click()">
+        <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="previewImage(event)" />
+        <div id="imagePreview" class="hidden mb-4">
+          <img id="previewImg" class="max-h-48 mx-auto rounded-lg shadow" />
+          <button onclick="event.stopPropagation(); clearImage();"
+            class="mt-2 text-red-500 text-sm hover:underline">Remove Image</button>
+        </div>
+        <div id="imagePlaceholder">
+          <div class="text-4xl mb-2">🖼️</div>
+          <p class="text-gray-600">Drop an image here or click to upload</p>
+          <p class="text-gray-400 text-sm mt-1">AI will analyze the image and create relevant content</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generate Button -->
+    <div class="text-center mt-8">
+      <button id="submit" class="generate-btn" onclick="handleSubmit()">
+        ⚡ Generate Content
+      </button>
+      <p id="errorText" class="text-red-500 mt-3 text-sm"></p>
+    </div>
+
+    <!-- Why Great Content Section -->
+    <div class="mt-16 text-center">
+      <h2 class="text-2xl font-bold mb-3 text-gray-800">Why Great Content Matters</h2>
+      <p class="text-gray-600 max-w-2xl mx-auto">
+        Content writing is the backbone of digital communication. It helps brands connect, inform, and inspire their
+        audience.
+        With the right words, you can multiply your impact and grow your reach across platforms.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Platform selection
+    const selectedPlatforms = new Set();
+
+    function togglePlatform(card) {
+      const platform = card.dataset.platform;
+      if (selectedPlatforms.has(platform)) {
+        selectedPlatforms.delete(platform);
+        card.classList.remove('selected');
+      } else {
+        selectedPlatforms.add(platform);
+        card.classList.add('selected');
+      }
+      updatePlatformCount();
+      updateProgress();
+    }
+
+    function selectPlatformGroup(group) {
+      const cards = document.querySelectorAll('.platform-card');
+      const social = ['twitter', 'instagram', 'linkedin', 'facebook', 'tiktok'];
+      const blog = ['medium', 'blog', 'youtube'];
+
+      selectedPlatforms.clear();
+      cards.forEach(card => card.classList.remove('selected'));
+
+      if (group === 'all') {
+        cards.forEach(card => {
+          selectedPlatforms.add(card.dataset.platform);
+          card.classList.add('selected');
+        });
+      } else if (group === 'social') {
+        cards.forEach(card => {
+          if (social.includes(card.dataset.platform)) {
+            selectedPlatforms.add(card.dataset.platform);
+            card.classList.add('selected');
+          }
+        });
+      } else if (group === 'blog') {
+        cards.forEach(card => {
+          if (blog.includes(card.dataset.platform)) {
+            selectedPlatforms.add(card.dataset.platform);
+            card.classList.add('selected');
+          }
+        });
+      }
+      updatePlatformCount();
+      updateProgress();
+    }
+
+    function updatePlatformCount() {
+      document.getElementById('selectedCount').textContent =
+        `${selectedPlatforms.size} platform${selectedPlatforms.size !== 1 ? 's' : ''} selected`;
+    }
+
+    // Tone selection
+    function updateTones() {
+      const container = document.getElementById('selectedTones');
+      const checkboxes = document.querySelectorAll('.tone-checkbox:checked');
+
+      container.innerHTML = '';
+      checkboxes.forEach(cb => {
+        const tag = document.createElement('span');
+        tag.className = 'tone-tag';
+        tag.innerHTML = `${cb.value} <span class="remove-tone" onclick="removeTone('${cb.value}')">✕</span>`;
+        container.appendChild(tag);
+      });
+
+      if (checkboxes.length === 0) {
+        container.innerHTML = '<span class="text-gray-400 text-sm">Select at least one tone above</span>';
+      }
+      updateProgress();
+    }
+
+    function removeTone(value) {
+      const checkbox = document.querySelector(`.tone-checkbox[value="${value}"]`);
+      if (checkbox) {
+        checkbox.checked = false;
+        updateTones();
+      }
+    }
+
+    // Length presets
+    function setLength(value, btn) {
+      document.getElementById('length').value = value;
+      document.querySelectorAll('.length-preset').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Image preview
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          document.getElementById('previewImg').src = e.target.result;
+          document.getElementById('imagePreview').classList.remove('hidden');
+          document.getElementById('imagePlaceholder').classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+      updateProgress();
+    }
+
+    function clearImage() {
+      document.getElementById('imageInput').value = '';
+      document.getElementById('imagePreview').classList.add('hidden');
+      document.getElementById('imagePlaceholder').classList.remove('hidden');
+    }
+
+    // Progress bar
+    function updateProgress() {
+      let progress = 0;
+      if (document.getElementById('topic').value.trim()) progress += 25;
+      if (selectedPlatforms.size > 0) progress += 25;
+      if (document.querySelectorAll('.tone-checkbox:checked').length > 0) progress += 25;
+      if (document.getElementById('audience').value.trim()) progress += 25;
+
+      document.getElementById('progressBar').style.width = `${progress}%`;
+    }
+
+    // Add event listeners for progress
+    document.getElementById('topic').addEventListener('input', updateProgress);
+    document.getElementById('audience').addEventListener('input', updateProgress);
+
+    // Form submission
+    async function handleSubmit() {
+      const button = document.getElementById('submit');
+      const errorText = document.getElementById('errorText');
+
+      // Get form values
+      const topic = document.getElementById('topic').value.trim();
+      const platforms = Array.from(selectedPlatforms);
+      const length = document.getElementById('length').value || 150;
+      const webscrapeUrl = document.getElementById('webscrapeUrl').value.trim();
+      const keywords = document.getElementById('keywords').value.trim();
+      const customTone = document.getElementById('customTone').value.trim();
+
+      // Get selected tones
+      const selectedToneValues = Array.from(document.querySelectorAll('.tone-checkbox:checked')).map(cb => cb.value);
+      let tone = selectedToneValues.join(', ');
+      if (customTone) {
+        tone = tone ? `${tone}, ${customTone}` : customTone;
+      }
+      if (!tone) tone = 'neutral';
+
+      const audience = document.getElementById('audience').value.trim();
+      const cta = document.getElementById('cta').value.trim();
+      const description = document.getElementById('description').value.trim();  // NEW: Description field
+      const imageFile = document.getElementById('imageInput').files[0];
+
+      // Validation
+      if (!topic) {
+        errorText.textContent = "Please enter a topic";
+        return;
+      }
+      if (platforms.length === 0) {
+        errorText.textContent = "Please select at least one platform";
+        return;
+      }
+
+      errorText.textContent = '';
+
+      // Show loading state
+      button.disabled = true;
+      const originalText = button.innerHTML;
+      button.innerHTML = `
+          <svg class="spinner inline mr-2" width="20" height="20" viewBox="0 0 24 24">
+            <path fill="currentColor" d="M12,4a8,8,0,0,1,7.89,6.7A1.53,1.53,0,0,0,21.38,12h0a1.5,1.5,0,0,0,1.48-1.75,11,11,0,0,0-21.72,0A1.5,1.5,0,0,0,2.62,12h0a1.53,1.53,0,0,0,1.49-1.3A8,8,0,0,1,12,4Z"/>
+          </svg>
+          Generating amazing content...
+        `;
+
+      try {
+        const formData = new FormData();
+        formData.append('topic', topic);
+        formData.append('length', parseInt(length));
+        formData.append('tone', tone);
+        formData.append('audience', audience);
+        formData.append('cta', cta);
+        formData.append('description', description);  // NEW: Description field
+        formData.append('webscrape_url', webscrapeUrl);
+        formData.append('keywords', keywords);
+        platforms.forEach(p => formData.append('platforms', p));
+        if (imageFile) {
+          formData.append('image', imageFile);
+        }
+
+        const response = await fetch('/generate', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Generation failed");
+        }
+
+        window.location.href = `/results?id=${data.request_id}`;
+      } catch (error) {
+        errorText.textContent = error.message || "Generation failed. Please try again.";
+        button.disabled = false;
+        button.innerHTML = originalText;
+      }
+    }
+
+    // Initialize
+    updateTones();
+    updateProgress();
+  </script>
+</body>
+
+</html>
